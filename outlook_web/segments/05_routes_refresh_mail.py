@@ -4062,7 +4062,7 @@ def register_retained_mail_sql_functions(db) -> None:
 
 def build_retained_mail_filter_sql(subject_contains: str = '',
                                    from_contains: str = '',
-                                   keyword: str = '') -> tuple[str, List[Any]]:
+                                   keyword: str = '', *, postgres: bool = False) -> tuple[str, List[Any]]:
     clauses = []
     params: List[Any] = []
     if subject_contains:
@@ -4073,11 +4073,20 @@ def build_retained_mail_filter_sql(subject_contains: str = '',
         params.append(retained_mail_like_param(from_contains))
     if keyword:
         keyword_param = retained_mail_like_param(keyword)
+        stripped_body = "retained_mail_strip_html(COALESCE(body, ''))"
+        if postgres:
+            stripped_body = "COALESCE(body, '')"
+            for pattern, flags in (
+                ('<script.*?>.*?</script>', 'gis'), ('<style.*?>.*?</style>', 'gis'),
+                ('<[^>]+>', 'gs'), ('[[:space:]]+', 'g'),
+            ):
+                stripped_body = f"regexp_replace({stripped_body}, '{pattern}', ' ', '{flags}')"
+            stripped_body = f'btrim({stripped_body})'
         clauses.append(
-            """(
+            f"""(
                 LOWER(COALESCE(subject, '')) LIKE ? ESCAPE '\\'
                 OR LOWER(COALESCE(body_preview, '')) LIKE ? ESCAPE '\\'
-                OR LOWER(retained_mail_strip_html(COALESCE(body, ''))) LIKE ? ESCAPE '\\'
+                OR LOWER({stripped_body}) LIKE ? ESCAPE '\\'
             )"""
         )
         params.extend([keyword_param, keyword_param, keyword_param])
@@ -4118,10 +4127,11 @@ def fetch_retained_normal_mail_list(account: Dict[str, Any], folder: str,
         id DESC
     '''
     db = get_db()
-    if keyword:
+    postgres = is_postgres(db)
+    if keyword and not postgres:
         register_retained_mail_sql_functions(db)
     filter_sql, filter_params = build_retained_mail_filter_sql(
-        subject_contains, from_contains, keyword
+        subject_contains, from_contains, keyword, postgres=postgres,
     )
     cte_sql = f'''
         WITH ranked_retained AS (

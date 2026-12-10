@@ -496,6 +496,9 @@ NORMAL_MAIL_RETENTION_SIZE_SQL = ' + '.join(NORMAL_MAIL_RETENTION_SIZE_SQL_TERMS
 
 
 def get_normal_mail_retention_size_sql() -> str:
+    if postgres_configured():
+        return ' + '.join("octet_length(coalesce(" + column + ", ''))"
+                          for column in NORMAL_MAIL_RETENTION_TEXT_COLUMNS)
     return NORMAL_MAIL_RETENTION_SIZE_SQL
 
 

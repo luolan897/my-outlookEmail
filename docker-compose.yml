@@ -12,6 +12,7 @@ services:
       - LOGIN_PASSWORD=admin123
       - SECRET_KEY=your-secret-key-here
       - FLASK_ENV=production
+      - OUTLOOKEMAIL_DATABASE_URL=${OUTLOOKEMAIL_DATABASE_URL:-}
       - DOCKER_UPDATE_ENABLED=true
       - DOCKER_UPDATE_CONTAINER=outlook-mail-reader
       # 数据库（Turso，必填；真实值请通过宿主机 .env 注入，不要写进 compose）

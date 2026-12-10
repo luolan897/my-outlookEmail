@@ -1535,14 +1535,9 @@ def enforce_legacy_refresh_retirement():
             ('enable_scheduled_refresh', 'false'),
             (REFRESH_LEGACY_RETIRED_SETTING, 'true'),
         ):
-            db.execute(
-                'INSERT OR REPLACE INTO settings (key, value, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP)',
-                (key, value),
-            )
+            db.execute(SETTING_UPSERT_SQL, (key, value))
         if mode == 'legacy':
-            db.execute(
-                "INSERT OR REPLACE INTO settings (key, value, updated_at) VALUES ('refresh_strategy_mode', 'disabled', CURRENT_TIMESTAMP)"
-            )
+            db.execute(SETTING_UPSERT_SQL, ('refresh_strategy_mode', 'disabled'))
         db.commit()
     except Exception:
         db.rollback()
