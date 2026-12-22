@@ -926,7 +926,7 @@
                             <span class="release-notice-badge">最新</span>
                         </div>
                         <ul>
-                            <li>新增可选 PostgreSQL 数据库支持：服务端设置 OUTLOOKEMAIL_DATABASE_URL 连接串即可启用，首次启动自动建表；默认仍使用 SQLite，现有部署无需任何改动。详见 README「可选 PostgreSQL 数据库」。</li>
+                            <li>修复 Docker 在线更新在 DOCKER_UPDATE_API_VERSION 高于宿主机 Docker 支持的最高 API 版本时不可用的问题：现在会自动按 daemon 返回的最高支持版本重试，并沿用该版本执行更新。</li>
                         </ul>
                     </div>
                 </div>
